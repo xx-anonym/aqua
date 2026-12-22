@@ -100,6 +100,7 @@ export function DeviceNotice() {
                 </li>
                 <li>{t('install.ios2')}</li>
                 <li>{t('install.ios3')}</li>
+                <li>{t('install.ios4')}</li>
               </>
             ) : (
               <>
