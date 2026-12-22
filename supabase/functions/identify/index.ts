@@ -1,11 +1,12 @@
 // Photo identification: image + region -> top-5 catalog species with confidence.
-// Secrets: ANTHROPIC_API_KEY (required), PHOTO_ID_MODEL (default claude-sonnet-5-5,
+// Secrets: ANTHROPIC_API_KEY (required), PHOTO_ID_MODEL (default claude-sonnet-5-6,
 // e.g. claude-haiku-5-5 for lower cost), PHOTO_ID_MONTHLY_LIMIT (per user, default 50),
 // PHOTO_ID_GLOBAL_MONTHLY_LIMIT (all users together, default 500: cost ceiling),
 // PHOTO_ID_INDEX_URL (candidate list per region, default: the one published with the app).
 import Anthropic from 'npm:@anthropic-ai/sdk@1.2.0';
 import { createClient } from 'npm:@supabase/supabase-js@2.47.10';
 import {
+  answerJson,
   candidateBlock,
   cleanSuggestions,
   MAX_IMAGE_BYTES,
@@ -27,7 +28,7 @@ const CORS = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 
-const MODEL = Deno.env.get('PHOTO_ID_MODEL') || 'claude-sonnet-5-5';
+const MODEL = Deno.env.get('PHOTO_ID_MODEL') || 'claude-sonnet-5-6';
 const LIMIT = Number(Deno.env.get('PHOTO_ID_MONTHLY_LIMIT') || 50);
 const GLOBAL_LIMIT = Number(Deno.env.get('PHOTO_ID_GLOBAL_MONTHLY_LIMIT') || 500);
 const INDEX_URL = Deno.env.get('PHOTO_ID_INDEX_URL') || 'https://aqua-tauchlog.vercel.app/catalog/photo-id.json';
@@ -93,7 +94,8 @@ Deno.serve(async (req) => {
     const fallback = MODEL.startsWith('claude-haiku') ? {} : { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const };
     const response = await anthropic.beta.messages.create({
       model: MODEL,
-      max_tokens: 4000,
+      // Includes the model's thinking; only what is used is billed.
+      max_tokens: 8000,
       system: [
         { type: 'text', text: SYSTEM_PROMPT },
         // The candidate list is identical for every photo from the same region: cache it.
@@ -115,10 +117,13 @@ Deno.serve(async (req) => {
       await admin.rpc('release_photo_id_quota', { p_user: user.id });
       return json({ error: 'refused', suggestions: [] }, 422);
     }
-    const text = response.content.find((b) => b.type === 'text');
-    const parsed = text && text.type === 'text' ? JSON.parse(text.text) : { suggestions: [] };
     const usage = usageSummary(response.usage);
-    console.log(JSON.stringify({ photo_id: { model: response.model, candidates: candidates.length, ...usage } }));
+    console.log(JSON.stringify({ photo_id: { model: response.model, stop: response.stop_reason, candidates: candidates.length, ...usage } }));
+    const parsed = answerJson(response);
+    if (!parsed) {
+      await admin.rpc('release_photo_id_quota', { p_user: user.id });
+      return json({ error: 'incomplete_answer', message: 'Bitte noch einmal versuchen.' }, 502);
+    }
     return json({
       suggestions: cleanSuggestions(parsed, candidates),
       used,

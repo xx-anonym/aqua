@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  answerJson,
   candidateBlock,
   cleanSuggestions,
   parseIndex,
@@ -69,5 +70,15 @@ describe('photo-ID edge function helpers', () => {
       output: 300,
     });
     expect(usageSummary(undefined)).toEqual({ input: 0, cache_write: 0, cache_read: 0, output: 0 });
+  });
+
+  it('reads only finished answers', () => {
+    const full = { type: 'text', text: '{"suggestions":[]}' };
+    expect(answerJson({ stop_reason: 'end_turn', content: [{ type: 'thinking' }, full] })).toEqual({ suggestions: [] });
+    expect(answerJson({ stop_reason: 'schema_enforcement_failed', content: [full] })).toBeNull();
+    expect(answerJson({ stop_reason: 'schema_enforcement_failed', content: [] })).toBeNull();
+    expect(answerJson({ stop_reason: 'max_tokens', content: [{ type: 'text', text: '{"suggestions":[{"sci' }] })).toBeNull();
+    expect(answerJson({ stop_reason: 'end_turn', content: [{ type: 'text', text: '{"sugg' }] })).toBeNull();
+    expect(answerJson({ stop_reason: 'end_turn', content: [] })).toBeNull();
   });
 });

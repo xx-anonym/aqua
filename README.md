@@ -143,7 +143,7 @@ Seabook oder anderen kommerziellen Apps verwendet.
   automatisch an (kein neuer Build nötig). Für Google: OAuth-Client vom Typ *Webanwendung* in der
   Google Cloud Console mit der Weiterleitungs-URI `https://kkppnegmlvplxpvcuhkn.supabase.co/auth/v1/callback`.
 - **Foto-ID**: unter *Edge Functions → Secrets* `ANTHROPIC_API_KEY` eintragen. Optional
-  `PHOTO_ID_MODEL` (Standard `claude-sonnet-5-5`, günstiger: `claude-haiku-5-5`) und
+  `PHOTO_ID_MODEL` (Standard `claude-sonnet-5-6`, günstiger: `claude-haiku-5-5`) und
   `PHOTO_ID_MONTHLY_LIMIT` (Standard 50 Fotos pro Nutzer und Monat),
   `PHOTO_ID_GLOBAL_MONTHLY_LIMIT` (Standard 500 Fotos pro Monat für alle zusammen, Kostendeckel) und
   `PHOTO_ID_INDEX_URL` (Standard: die mit der App veröffentlichte Kandidatenliste).

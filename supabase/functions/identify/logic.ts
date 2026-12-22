@@ -100,6 +100,21 @@ export const OUTPUT_SCHEMA = {
   additionalProperties: false,
 } as const;
 
+/**
+ * The JSON of a finished answer, or null when the model stopped early: at the token limit, or because
+ * its output did not match the schema ("schema_enforcement_failed"). Such text can be cut off anywhere.
+ */
+export function answerJson(response: { stop_reason: string | null; content: { type: string; text?: string }[] }): unknown {
+  if (response.stop_reason !== 'end_turn') return null;
+  const text = response.content.filter((b) => b.type === 'text').at(-1)?.text;
+  if (!text) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
 /** Maps the model's scientific names back to catalog ids, clamps confidences, sorts and caps at five. */
 export function cleanSuggestions(raw: unknown, candidates: Candidate[]): Suggestion[] {
   const idOf = new Map<string, string>();
