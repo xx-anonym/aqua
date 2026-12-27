@@ -101,6 +101,19 @@ export default defineConfig({
             options: { cacheName: 'catalog-images', expiration: { maxEntries: 5000 } },
           },
           {
+            // Names the current edition of the map tiles; an old edition disappears after a while.
+            urlPattern: ({ url }) => url.href === 'https://tiles.openfreemap.org/planet',
+            handler: 'NetworkFirst',
+            options: { cacheName: 'map-info', networkTimeoutSeconds: 4 },
+          },
+          {
+            // Map tiles (their address contains the edition), fonts and symbols of the map.
+            urlPattern: ({ url }) => url.hostname === 'tiles.openfreemap.org',
+            handler: 'CacheFirst',
+            options: { cacheName: 'map-tiles', expiration: { maxEntries: 800, maxAgeSeconds: 60 * 60 * 24 * 30 } },
+          },
+          {
+            // Only on devices without WebGL (src/ui/maps/BaseMap.tsx).
             urlPattern: ({ url }) => url.hostname.endsWith('tile.openstreetmap.org'),
             handler: 'StaleWhileRevalidate',
             options: { cacheName: 'map-tiles', expiration: { maxEntries: 800, maxAgeSeconds: 60 * 60 * 24 * 30 } },

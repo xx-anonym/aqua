@@ -2,13 +2,11 @@ import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { GeoJSON, MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet';
+import { GeoJSON, MapContainer, Marker, Popup, useMap, useMapEvents } from 'react-leaflet';
 import type { Region } from '../../catalog/types';
 import { areaSearchable, tidySiteName, type DirectorySite, type MapArea } from '../../lib/diveSiteDirectory';
 import { Icon } from '../icons/Icon';
-
-const TILE_URL = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+import { BaseMap } from './BaseMap';
 
 const pinIcon = L.divIcon({ className: '', html: '<div class="pin"></div>', iconSize: [28, 28], iconAnchor: [14, 28] });
 const directoryIcon = L.divIcon({ className: '', html: '<div class="pin-dir"></div>', iconSize: [20, 20], iconAnchor: [10, 10] });
@@ -37,7 +35,7 @@ export function RegionMap({ regions, activeIds }: { regions: Region[]; activeIds
   const data = useMemo(() => ({ type: 'FeatureCollection' as const, features }), [features]);
   return (
     <MapContainer className="map" center={[10, 80]} zoom={1} scrollWheelZoom={false} worldCopyJump attributionControl>
-      <TileLayer url={TILE_URL} attribution={ATTRIBUTION} />
+      <BaseMap />
       <GeoJSON
         key={activeIds.join(',')}
         data={data}
@@ -70,7 +68,7 @@ export function SitesMap({ sites, onSelect }: { sites: MapSite[]; onSelect?: (id
   );
   return (
     <MapContainer className="map tall" center={[25, 35]} zoom={2} scrollWheelZoom>
-      <TileLayer url={TILE_URL} attribution={ATTRIBUTION} />
+      <BaseMap />
       {sites.map((s) => (
         <Marker key={s.id} position={[s.lat, s.lng]} icon={pinIcon} title={s.name}>
           <Popup>
@@ -161,7 +159,7 @@ export function LocationPicker({
   const has = lat != null && lng != null;
   return (
     <MapContainer className="map" center={has ? [lat, lng] : [25, 35]} zoom={has ? 11 : 2} scrollWheelZoom>
-      <TileLayer url={TILE_URL} attribution={ATTRIBUTION} />
+      <BaseMap />
       <ClickToMove onMove={onChange} />
       {onSearchArea && <AreaSearchButton onSearch={onSearchArea} busy={searching} />}
       {directorySites?.map((s) => (

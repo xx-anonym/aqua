@@ -681,7 +681,7 @@ const en = {
     photos: 'Photos',
     photosIntro: 'All photos are CC0 or CC BY. Author, license and source are listed here and with every photo.',
     software: 'Software',
-    softwareText: 'React, sql.js (SQLite), Leaflet, OpenStreetMap tiles and dive sites (© OpenStreetMap contributors, ODbL), i18next, Zustand, Supabase.',
+    softwareText: 'React, sql.js (SQLite), Leaflet, MapLibre, maps by OpenFreeMap (© OpenMapTiles), map and dive site data © OpenStreetMap contributors (ODbL), i18next, Zustand, Supabase.',
   },
 } as const;
 

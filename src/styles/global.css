@@ -1515,6 +1515,11 @@ label.btn:has(input:focus-visible) {
   justify-content: flex-end;
   pointer-events: none;
 }
+/* Not see-through while disabled: the labels of the map would show between the letters. */
+.map-overlay .btn:disabled {
+  opacity: 1;
+  color: var(--muted);
+}
 
 .map-overlay[hidden] {
   display: none;

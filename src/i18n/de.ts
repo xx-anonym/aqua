@@ -682,7 +682,7 @@ const de = {
     photos: 'Fotos',
     photosIntro: 'Alle Fotos stehen unter CC0 oder CC BY. Autor, Lizenz und Quelle sind hier und bei jedem Foto angegeben.',
     software: 'Software',
-    softwareText: 'React, sql.js (SQLite), Leaflet, OpenStreetMap-Karten und -Tauchplätze (© OpenStreetMap-Mitwirkende, ODbL), i18next, Zustand, Supabase.',
+    softwareText: 'React, sql.js (SQLite), Leaflet, MapLibre, Karten von OpenFreeMap (© OpenMapTiles), Karten- und Tauchplatzdaten © OpenStreetMap-Mitwirkende (ODbL), i18next, Zustand, Supabase.',
   },
 } as const;
 

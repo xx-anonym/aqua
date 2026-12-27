@@ -22,7 +22,7 @@ Sri Lanka, Südostasien & Korallendreieck, Australien & Korallenmeer, Pazifische
 
 ## Architektur
 
-- **App**: React + TypeScript + Vite, React Router, Zustand, i18next, Leaflet/OpenStreetMap, `vite-plugin-pwa`.
+- **App**: React + TypeScript + Vite, React Router, Zustand, i18next, Leaflet mit MapLibre (Karten von OpenFreeMap aus OpenStreetMap-Daten, Beschriftung in der App-Sprache; tile.openstreetmap.de erlaubt Apps nur mit Zustimmung), `vite-plugin-pwa`.
 - **Lokale Daten**: SQLite im Browser (sql.js). Die Nutzerdatenbank wird nach jeder Änderung in
   IndexedDB gesichert; der Katalog (`public/catalog/catalog.sqlite`) wird per `ATTACH` eingebunden.
   Migrationen: `src/db/migrations.ts`.
