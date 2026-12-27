@@ -8,6 +8,7 @@ import {
   DirectoryError,
   diveSitesInArea,
   nearbyDiveSites,
+  PADI_SITES_URL,
   tidySiteName,
   type DirectoryResult,
   type DirectorySite,
@@ -92,14 +93,14 @@ export function SiteEditorSheet({
     }
   };
 
-  /** PADI dive sites around the pin, or around the current position when no pin is set yet. */
+  /** Dive sites around the pin, or around the current position when no pin is set yet. */
   const searchNearby = () => {
     if (lat != null && lng != null) void runSearch('near', () => nearbyDiveSites(lat, lng));
     else if (!locate((a, b) => void runSearch('near', () => nearbyDiveSites(a, b))))
       setDirectory({ state: 'error', message: t('sites.directoryNeedsLocation') });
   };
 
-  /** PADI dive sites inside the part of the map the user is looking at. */
+  /** Dive sites inside the part of the map the user is looking at. */
   const searchArea = (area: MapArea) => void runSearch('area', () => diveSitesInArea(area));
 
   const pickFromDirectory = (s: DirectorySite) => {
@@ -237,6 +238,12 @@ export function SiteEditorSheet({
                 </p>
               </>
             ))}
+          <p className="small muted" style={{ margin: 0 }}>
+            {t('sites.padiHint')}{' '}
+            <a href={PADI_SITES_URL} target="_blank" rel="noopener noreferrer">
+              {t('sites.padiLink')}
+            </a>
+          </p>
         </section>
         <div className="segmented" role="radiogroup" aria-label={t('sites.private')}>
           <button type="button" role="radio" aria-checked={isPrivate} onClick={() => setPrivate(true)}>

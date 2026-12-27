@@ -38,7 +38,7 @@
       ]
     },
     {
-      "source": "/(sw\\.js|registerSW\\.js|manifest\\.webmanifest|version\\.json|catalog/catalog\\.sqlite|catalog/catalog-manifest\\.json)",
+      "source": "/(sw\\.js|registerSW\\.js|manifest\\.webmanifest|version\\.json|catalog/catalog\\.sqlite|catalog/catalog-manifest\\.json|catalog/divesites\\.json)",
       "headers": [
         {
           "key": "Cache-Control",

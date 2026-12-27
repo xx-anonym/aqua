@@ -82,7 +82,7 @@ export default defineConfig({
         // App shell and the catalog database are precached, so catalog, search, filter, logbook
         // and collection work offline right after install. Thumbnails and photos are cached when
         // viewed, or ahead of a trip from the profile (src/lib/offline.ts).
-        globPatterns: ['**/*.{js,css,html,svg,png,wasm,sqlite}', 'catalog/catalog-manifest.json'],
+        globPatterns: ['**/*.{js,css,html,svg,png,wasm,sqlite}', 'catalog/catalog-manifest.json', 'catalog/divesites.json'],
         // iOS startup images: fetched by iOS itself, only the one matching the device.
         globIgnores: ['splash/**'],
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,

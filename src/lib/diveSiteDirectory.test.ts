@@ -1,41 +1,49 @@
 import { describe, expect, it } from 'vitest';
-import { allowRequest, areaFromQuery, boundsAround, countryFromSlug, distanceKm, isCanonicalQuery, mergePadi, RATE_LIMIT } from '../../api/divesites';
-import { areaSearchable, countryName, tidySiteName } from './diveSiteDirectory';
+import { readFileSync } from 'node:fs';
+// @ts-expect-error plain script without type declarations
+import { cleanSites, depth, siteName } from '../../scripts/dive-sites-clean.mjs';
+import { areaSearchable, countryName, distanceKm, sitesInArea, sitesNear, tidySiteName, type DirectoryRow } from './diveSiteDirectory';
 
-describe('PADI dive site lookup', () => {
-  it('builds a box around the point', () => {
-    const b = boundsAround(27.25, 33.84, 30);
-    const [tLat, tLng] = b.top_right.split(',').map(Number);
-    const [bLat, bLng] = b.bottom_left.split(',').map(Number);
-    expect(tLat - 27.25).toBeCloseTo(0.2695, 3);
-    expect(27.25 - bLat).toBeCloseTo(0.2695, 3);
-    expect(tLng).toBeGreaterThan(33.84 + 0.29); // wider in longitude away from the equator
-    expect(bLng).toBeLessThan(33.84 - 0.29);
-  });
+const list: DirectoryRow[] = [
+  ['Careless Reef', 27.348, 33.837, 1, 'EG', 60, ['Reef']],
+  ['El Mina', 27.2252, 33.8472, 1, 'EG', null, ['Wreck']],
+  ['Some Reef', 27.26, 33.84, 0, 'EG', null, ['Reef']],
+  ['Rainbow Reef', -16.8, 179.95, 1, 'FJ', null, []],
+];
+const shipped = (JSON.parse(readFileSync('public/catalog/divesites.json', 'utf8')) as { sites: DirectoryRow[] }).sites;
 
-  it('joins names and coordinates, sorted by distance', () => {
-    const list = [
-      { id: 1, title: 'Careless Reef', travelUrl: '/dive-site/egypt/careless-reef/', maximumDepth: { METERS: { value: 60 } }, types: ['Reef', 'Wall'] },
-      { id: 2, title: 'El Mina wreck', travelUrl: '/dive-site/egypt/el-mina-wreck/', maximumDepth: null, types: ['Wreck'] },
-      { id: 3, title: 'No pin', travelUrl: '/dive-site/egypt/no-pin/' },
-    ];
-    const pins = [
-      { id: 1, latitude: 27.348, longitude: 33.837 },
-      { id: 2, latitude: 27.2252, longitude: 33.8472 },
-      { id: 9, latitude: 27.3, longitude: 33.9 },
-    ];
-    const sites = mergePadi(list, pins, 27.25, 33.84);
-    expect(sites.map((s) => s.name)).toEqual(['El Mina wreck', 'Careless Reef']);
-    expect(sites[1]).toMatchObject({ country: 'EG', maxDepthM: 60, types: ['Reef', 'Wall'], url: 'https://www.padi.com/dive-site/egypt/careless-reef/' });
-    expect(sites[1].distanceKm).toBeCloseTo(10.9, 0);
+describe('dive site search', () => {
+  it('finds sites around a point, nearest first', () => {
+    const { sites, total } = sitesNear(list, 27.25, 33.84, 30);
+    expect(sites.map((s) => s.name)).toEqual(['Some Reef', 'El Mina', 'Careless Reef']);
+    expect(total).toBe(3);
+    expect(sites[2]).toMatchObject({ country: 'EG', maxDepthM: 60, diveSite: true, types: ['Reef'] });
+    expect(sites[2].distanceKm).toBeCloseTo(10.9, 0);
+    expect(sitesNear(list, 27.25, 33.84, 5).sites).toHaveLength(2);
     expect(distanceKm(0, 0, 0, 1)).toBeCloseTo(111.2, 0);
   });
 
-  it('maps PADI country links to ISO codes', () => {
-    expect(countryFromSlug('egypt')).toBe('EG');
-    expect(countryFromSlug('turks-and-caicos-islands')).toBe('TC');
-    expect(countryFromSlug('bonaire')).toBe('BQ');
-    expect(countryFromSlug('atlantis')).toBeNull();
+  it('finds sites in a map area, marked dive sites first', () => {
+    const { sites } = sitesInArea(list, { north: 27.5, south: 27, east: 34, west: 33.6 });
+    expect(sites.map((s) => s.name)).toEqual(['El Mina', 'Careless Reef', 'Some Reef']);
+    expect(sitesInArea(list, { north: 10, south: 9, east: 34, west: 33 })).toEqual({ sites: [], total: 0 });
+  });
+
+  it('searches across the date line, also when the map was panned past it', () => {
+    expect(sitesInArea(list, { north: -16, south: -18, east: 181, west: 179 }).sites).toHaveLength(1);
+    expect(sitesInArea(list, { north: -16, south: -18, east: -179, west: -181 }).sites).toHaveLength(1);
+  });
+
+  it('shows at most 100 sites and says how many there are', () => {
+    const many = Array.from({ length: 150 }, (_, i): DirectoryRow => [`S${i}`, 10 + i / 1000, 10, 1, null, null, []]);
+    const r = sitesNear(many, 10, 10, 30);
+    expect(r.sites).toHaveLength(100);
+    expect(r.total).toBe(150);
+  });
+
+  it('accepts map areas up to the size limit', () => {
+    expect(areaSearchable({ north: 27.6, south: 26.9, east: 34.2, west: 33.6 })).toBe(true);
+    expect(areaSearchable({ north: 40, south: 20, east: 40, west: 30 })).toBe(false);
   });
 
   it('tidies all-caps names and names countries in the UI language', () => {
@@ -44,35 +52,42 @@ describe('PADI dive site lookup', () => {
     expect(countryName('EG', 'de')).toBe('Ägypten');
     expect(countryName(null, 'de')).toBe('');
   });
+});
 
-  it('accepts map areas up to the size limit', () => {
-    const ok = areaFromQuery(new URLSearchParams('n=27.6&s=26.9&e=34.2&w=33.6'));
-    expect(ok).toMatchObject({ box: { top_right: '27.6,34.2', bottom_left: '26.9,33.6' } });
-    expect((ok as { lat: number }).lat).toBeCloseTo(27.25, 2);
-    expect(areaFromQuery(new URLSearchParams('n=30&s=20&e=40&w=30'))).toEqual({ error: 'area too large' });
-    expect(areaFromQuery(new URLSearchParams('n=20&s=30&e=34&w=33'))).toEqual({ error: 'invalid area' });
-    expect(areaFromQuery(new URLSearchParams('lat=27&lng=33'))).toBeNull();
-    expect(areaSearchable({ north: 27.6, south: 26.9, east: 34.2, west: 33.6 })).toBe(true);
-    expect(areaSearchable({ north: 40, south: 20, east: 40, west: 30 })).toBe(false);
+describe('dive site list', () => {
+  const object = (tags: Record<string, string>, lat = 27, lng = 34, countries = ['EG']) => ({ tags, lat, lng, countries });
+
+  it('keeps dive sites, reefs and wrecks, but no shops, pools or meaningless names', () => {
+    const rows = cleanSites([
+      object({ name: 'Blue Hole', sport: 'scuba_diving', 'scuba_diving:divespot': 'yes', 'scuba_diving:maxdepth': '30 m' }),
+      object({ name: 'Blue Hole', natural: 'reef' }, 27.001),
+      object({ name: 'Red Sea Diving Center', sport: 'scuba_diving' }, 28),
+      object({ name: 'Aqua', sport: 'scuba_diving', shop: 'scuba_diving' }, 28),
+      object({ name: 'Hallenbad', sport: 'scuba_diving', leisure: 'swimming_pool' }, 28),
+      object({ name: 'Dive Site', sport: 'scuba_diving' }, 28),
+      object({ name: 'خليج القرش', sport: 'scuba_diving' }, 28),
+      object({ name: 'Thistlegorm', historic: 'wreck' }, 29),
+    ]);
+    expect(rows).toEqual([
+      ['Blue Hole', 27, 34, 1, 'EG', 30, []],
+      ['Thistlegorm', 29, 34, 0, 'EG', null, ['Wreck']],
+    ]);
   });
 
-  it('answers only the query spelling the app uses, so every request can come from the CDN cache', () => {
-    const ok = (q: string) => isCanonicalQuery(new URLSearchParams(q));
-    expect(ok('lat=27.25&lng=33.84&km=30')).toBe(true);
-    expect(ok('n=27.60&s=-26.90&e=34.20&w=-180.00')).toBe(true);
-    expect(ok('lat=27.2501&lng=33.84&km=30')).toBe(false); // more decimals
-    expect(ok('lat=27.25&lng=33.84&km=30&x=1')).toBe(false); // extra parameter
-    expect(ok('lat=27.25&lat=27.26&lng=33.84')).toBe(false); // repeated
-    expect(ok('n=27.6&s=26.9&e=34.2')).toBe(false); // incomplete area
-    expect(ok('lat=27.25&lng=33.84&km=2.5')).toBe(false);
-    expect(ok('')).toBe(false);
+  it('reads names and depths', () => {
+    expect(siteName({ name: 'خليج القرش', 'name:en': 'Shark Bay' })).toBe('Shark Bay');
+    expect(siteName({ name: 'Bari Reef (dive site)' })).toBe('Bari Reef');
+    expect([depth('30'), depth('18-30 m'), depth('12,5'), depth('100 ft'), depth('tief'), depth(undefined)]).toEqual([30, 30, 13, null, null, null]);
   });
 
-  it('limits requests per minute and address', () => {
-    const t = 1_000_000;
-    for (let i = 0; i < RATE_LIMIT; i++) expect(allowRequest('1.2.3.4', t + i)).toBe(true);
-    expect(allowRequest('1.2.3.4', t + 100)).toBe(false);
-    expect(allowRequest('5.6.7.8', t + 100)).toBe(true);
-    expect(allowRequest('1.2.3.4', t + 60_000)).toBe(true);
+  it('ships a complete, valid file', () => {
+    expect(shipped.length).toBeGreaterThan(8000);
+    for (const [name, lat, lng, spot, country, max, types] of shipped) {
+      expect(name && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && (spot === 0 || spot === 1) && Array.isArray(types)).toBe(true);
+      expect(country === null || /^[A-Z]{2}$/.test(country)).toBe(true);
+      expect(max === null || max > 0).toBe(true);
+    }
+    const marsaAlam = sitesInArea(shipped, { north: 26.9, south: 24.2, east: 37.3, west: 33.9 }).sites.map((s) => s.name);
+    expect(marsaAlam).toContain('Elphinstone Reef');
   });
 });

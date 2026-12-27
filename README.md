@@ -16,7 +16,7 @@ Sri Lanka, Südostasien & Korallendreieck, Australien & Korallenmeer, Pazifische
 | Entdecken | Kategorien (Fische, Meerestiere, Korallen & Pflanzen), tippfehlertolerante Suche über deutsche, englische und wissenschaftliche Namen sowie Familie, Merkmalsfilter mit Icon-Chips und Live-Trefferzahl (innerhalb eines Typs ODER, zwischen Typen UND), Region oder Land (z. B. Ägypten am Roten Meer) |
 | Artenseite | Fotogalerie mit Bildnachweis pro Foto, Steckbrief, IUCN-Status, Verbreitungskarte, eigene Sichtungen, Gesehen / Gefällt mir / Zu Sammlung, ähnliche Arten und Vergleichsansicht |
 | Bestimmen | Foto-ID per Claude (Top 5 mit Konfidenz, nur Arten aus dem Regionskatalog, Region automatisch aus den GPS-Daten des Fotos oder dem Standort, Warteschlange ohne Netz) und geführte Bestimmung über Merkmale |
-| Logbuch | Tauchgänge mit Basisdaten, Bedingungen, Typ, Ausrüstung (letzte übernehmen), Sichtungen, Notizen, Bewertung; Statistik; Tauchplätze mit Karte und Suche im PADI-Verzeichnis; Import (UDDF, Subsurface-XML, CSV inkl. Profil, Duplikaterkennung); Export (CSV, UDDF); Hinweis zur Anmeldung, solange Daten nur auf dem Gerät liegen |
+| Logbuch | Tauchgänge mit Basisdaten, Bedingungen, Typ, Ausrüstung (letzte übernehmen), Sichtungen, Notizen, Bewertung; Statistik; Tauchplätze mit Karte und Suche in OpenStreetMap-Daten (auch offline); Import (UDDF, Subsurface-XML, CSV inkl. Profil, Duplikaterkennung); Export (CSV, UDDF); Hinweis zur Anmeldung, solange Daten nur auf dem Gerät liegen |
 | Sammlung | Lebensliste mit Fortschritt gesamt, pro Kategorie und Region, Animation bei Erstsichtung, Alben (teilbar per Link), Favoriten |
 | Profil | Konto & Sync, Offline-Bildpaket, Einheiten (m/ft, °C/°F, bar/psi), Hell/Dunkel, Deutsch/Englisch, Sicherung, Bildnachweise |
 
@@ -176,13 +176,9 @@ Serverless-Funktionen in `api/`:
 - `api/keepalive.ts`: Vercel-Cronjob, hält das Supabase-Projekt im Free-Plan aktiv. Optional
   `CRON_SECRET` in den Vercel-Umgebungsvariablen setzen: dann antwortet er nur noch dem Cronjob.
   Ohne Secret pingt er höchstens alle 10 Minuten, Wiederholungen beantwortet das CDN.
-- `api/divesites.ts`: Tauchplätze in der Nähe aus dem PADI Dive Guide für „Tauchplatz anlegen“
-  (`/api/divesites?lat=…&lng=…&km=30` um einen Punkt oder `?n=…&s=…&e=…&w=…` für einen
-  Kartenausschnitt bis 4° Seitenlänge). Fragt PADI nur bei Bedarf ab, die Antwort
-  wird einen Tag im CDN zwischengespeichert; gespeichert wird nur der Platz, den man auswählt.
-  Gegen Missbrauch als offener PADI-Proxy: nur die Abfrageform der App (sonst würde der CDN-Cache
-  umgangen), keine Aufrufe von fremden Webseiten, höchstens 30 nicht gecachte Abfragen pro Minute
-  und IP je Server-Instanz.
-  Genutzt mit Genehmigung für dieses private, nicht-kommerzielle Projekt. PADI bietet dafür keine
-  offizielle Schnittstelle, die Abfragen können sich also ändern. SSI ist nicht angebunden, weil
-  deren Karte einen Zugangsschlüssel ihrer eigenen Webseite voraussetzt.
+- `public/catalog/divesites.json`: rund 9.000 Tauchplätze, Riffe und Wracks aus OpenStreetMap
+  (© OpenStreetMap-Mitwirkende, ODbL) für „Tauchplatz anlegen“. Die App durchsucht die Datei auf dem
+  Gerät, auch offline. Neu erzeugen: `node scripts/dive-sites.mjs` (Quelle: QLever der Uni Freiburg).
+  Bis 0.11.4 fragte `api/divesites.ts` das PADI-Verzeichnis ab; PADI weist automatische Abfragen
+  inzwischen mit einer Bot-Sperre ab, deshalb gibt es nur noch einen Link auf die PADI-Karte. SSI ist
+  nicht angebunden, weil deren Karte einen Zugangsschlüssel ihrer eigenen Webseite voraussetzt.
